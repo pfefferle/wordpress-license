@@ -1,0 +1,16 @@
+# Distribution ignores (excluded from archives)
+# Dotfiles
+/.editorconfig       export-ignore
+/.gitattributes      export-ignore
+/.gitignore          export-ignore
+/.wp-env.json        export-ignore
+
+# Build and config files
+/composer.json       export-ignore
+/composer.lock       export-ignore
+/package-lock.json   export-ignore
+/package.json        export-ignore
+/phpcs.xml           export-ignore
+
+# GitHub linguist attributes
+/package-lock.json   linguist-generated
