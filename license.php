@@ -7,7 +7,7 @@
  * Author URI: http://willnorris.com/
  * License: Apache 2.0
  * License URI: https://www.apache.org/licenses/LICENSE-2.0
- * Update URI: https://github.com/willnorris/wordpress-license/
+ * Update URI: https://github.com/pfefferle/wordpress-license/
  */
 
 
@@ -52,26 +52,91 @@ add_action( 'host_meta', 'cc_license_jrd', 10, 1 );
 add_action( 'webfinger_post_data', 'cc_license_jrd', 10, 1 );
 
 /**
- * Add the Creative Commons XML namespace.
+ * Add license to NodeInfo and NodeInfo2.
+ *
+ * @param array $nodeinfo The NodeInfo data.
  */
-function cc_license_rss2ns() {
+function cc_license_nodeinfo( $nodeinfo ) {
 	$license = cc_license();
 	if ( $license ) {
-		echo 'xmlns:creativeCommons="http://backend.userland.com/creativeCommonsRssModule"' . PHP_EOL;
+		$nodeinfo['metadata']['license'] = $license;
 	}
+
+	return $nodeinfo;
 }
-add_action( 'rss2_ns', 'cc_license_rss2ns' );
+add_filter( 'nodeinfo_data', 'cc_license_nodeinfo' );
+add_filter( 'nodeinfo2_data', 'cc_license_nodeinfo' );
 
 /**
- * Add the Creative Commons XML namespace.
+ * Add license to ActivityPub content and actors.
+ *
+ * @link https://w3id.org/fep/6757
+ *
+ * @param array $data The array of the ActivityPub object.
  */
-function cc_license_rdfns() {
+function cc_license_activitypub( $data ) {
 	$license = cc_license();
-	if ( $license ) {
-		echo 'xmlns:cc="http://creativecommons.org/ns#"' . PHP_EOL;
+	if ( ! $license ) {
+		return $data;
 	}
+
+	// Only local content and actors, no remote objects.
+	if (
+		isset( $data['id'], $data['type'] ) &&
+		is_string( $data['id'] ) &&
+		wp_parse_url( $data['id'], PHP_URL_HOST ) === wp_parse_url( home_url(), PHP_URL_HOST )
+	) {
+		if ( in_array( $data['type'], array( 'Article', 'Note' ), true ) ) {
+			$data['license'] = $license;
+		} elseif ( in_array( $data['type'], array( 'Person', 'Group' ), true ) ) {
+			$data['preferredLicense'] = $license;
+		}
+	}
+
+	// Declare the terms, also when they are used by a nested object.
+	if ( isset( $data['@context'] ) && ! in_array( 'https://w3id.org/fep/6757', (array) $data['@context'], true ) ) {
+		$object = $data;
+		while ( is_array( $object ) ) {
+			if ( isset( $object['license'] ) || isset( $object['preferredLicense'] ) ) {
+				$data['@context']   = (array) $data['@context'];
+				$data['@context'][] = 'https://w3id.org/fep/6757';
+				break;
+			}
+
+			$object = isset( $object['object'] ) ? $object['object'] : null;
+		}
+	}
+
+	return $data;
 }
-add_action( 'rdf_ns', 'cc_license_rdfns' );
+add_filter( 'activitypub_activity_object_array', 'cc_license_activitypub' );
+
+/**
+ * Add the Creative Commons XML namespaces.
+ *
+ * @since WordPress 7.2.0
+ *
+ * @param array  $namespaces Array of namespace URIs, keyed by their prefix.
+ * @param string $type       Type of feed.
+ */
+function cc_license_feed_namespaces( $namespaces, $type ) {
+	if ( ! cc_license() ) {
+		return $namespaces;
+	}
+
+	switch ( $type ) {
+		case 'rss2':
+		case 'rss2-comments':
+			$namespaces['creativeCommons'] = 'http://backend.userland.com/creativeCommonsRssModule';
+			break;
+		case 'rdf':
+			$namespaces['cc'] = 'http://creativecommons.org/ns#';
+			break;
+	}
+
+	return $namespaces;
+}
+add_filter( 'wp_feed_namespaces', 'cc_license_feed_namespaces', 10, 2 );
 
 /**
  * Add the Creative Commons RSS 2.0 element.
