@@ -52,6 +52,64 @@ add_action( 'host_meta', 'cc_license_jrd', 10, 1 );
 add_action( 'webfinger_post_data', 'cc_license_jrd', 10, 1 );
 
 /**
+ * Add the RSL license to the robots.txt.
+ *
+ * @link https://rslstandard.org/rsl#_4-4-robots-txt-license-association
+ *
+ * @param string $output The robots.txt output.
+ */
+function cc_license_robots_txt( $output ) {
+	if ( cc_license() ) {
+		// Before the first group, so that it applies to all clients.
+		$output = 'License: ' . add_query_arg( 'rsl', '1.0', home_url( '/' ) ) . PHP_EOL . $output;
+	}
+
+	return $output;
+}
+add_filter( 'robots_txt', 'cc_license_robots_txt' );
+
+/**
+ * Add the query var of the RSL license.
+ *
+ * @param array $vars The public query vars.
+ */
+function cc_license_rsl_query_vars( $vars ) {
+	$vars[] = 'rsl';
+
+	return $vars;
+}
+add_filter( 'query_vars', 'cc_license_rsl_query_vars' );
+
+/**
+ * Render the RSL 1.0 license.
+ *
+ * @link https://rslstandard.org/rsl
+ */
+function cc_license_rsl() {
+	$license = cc_license();
+	if ( ! $license || '1.0' !== get_query_var( 'rsl' ) ) {
+		return;
+	}
+
+	header( 'Content-Type: application/rsl+xml; charset=' . get_option( 'blog_charset' ), true );
+
+	echo '<?xml version="1.0" encoding="' . esc_attr( get_option( 'blog_charset' ) ) . '"?' . '>' . PHP_EOL;
+	?>
+<rsl xmlns="https://rslstandard.org/rsl">
+	<content url="<?php echo esc_attr( wp_parse_url( home_url( '/' ), PHP_URL_PATH ) ); ?>">
+		<license>
+			<payment>
+				<standard><?php echo esc_url( $license ); ?></standard>
+			</payment>
+		</license>
+	</content>
+</rsl>
+	<?php
+	exit;
+}
+add_action( 'template_redirect', 'cc_license_rsl' );
+
+/**
  * Add license to NodeInfo and NodeInfo2.
  *
  * @param array $nodeinfo The NodeInfo data.

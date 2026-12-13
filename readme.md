@@ -19,6 +19,11 @@ the following to your wp-config.php file:
 It adds a `<link rel="license" />` element to each page of your site.  It also
 adds an appropriate element to the XML feeds (rdf, rss, atom) for your site.
 
+The `robots.txt` gets a `License` line, as described in the
+[RSL 1.0 standard](https://rslstandard.org/rsl).  It points to an RSL document
+that the plugin serves at `/?rsl=1.0`.  This does not work if your site has a
+`robots.txt` file of its own.
+
 If one of the following plugins is active, the license is added there too:
 
 * [WebFinger](https://wordpress.org/plugins/webfinger/) and
