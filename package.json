@@ -1,0 +1,18 @@
+{
+	"name": "wordpress-license",
+	"description": "This plugins adds the Creative Commons license of choice to a website's metadata.",
+	"repository": {
+		"type": "git",
+		"url": "git+https://github.com/pfefferle/wordpress-license.git"
+	},
+	"scripts": {
+		"env": "wp-env",
+		"env-start": "wp-env start",
+		"env-stop": "wp-env stop",
+		"env-destroy": "wp-env destroy --force"
+	},
+	"license": "Apache-2.0",
+	"devDependencies": {
+		"@wordpress/env": "^12.3.0"
+	}
+}
